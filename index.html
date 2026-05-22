@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>职业发展双维度测评系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36BFFA',
+                        light: '#F0F7FF',
+                        dark: '#0E4BCC'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @layer utilities {
+            .btn-primary {
+                @apply bg-primary text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 hover:bg-dark hover:shadow-lg hover:-translate-y-0.5;
+            }
+            .btn-secondary {
+                @apply bg-light text-primary px-6 py-3 rounded-lg font-semibold transition-all duration-300 hover:bg-blue-100;
+            }
+            .card {
+                @apply bg-white rounded-xl shadow-lg p-6;
+            }
+            .option-btn {
+                @apply flex-1 min-w-[100px] max-w-[150px] p-4 border-2 border-gray-200 rounded-xl text-center transition-all duration-200 hover:border-primary hover:bg-light;
+            }
+            .option-btn.selected {
+                @apply bg-primary text-white border-primary;
+            }
+            .progress-bar {
+                @apply h-2 bg-gray-200 rounded-full overflow-hidden;
+            }
+            .progress-fill {
+                @apply h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300;
+            }
+            .fade-in {
+                animation: fadeIn 0.3s ease;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <!-- 主界面 -->
+    <div id="homePage" class="min-h-screen py-8 px-4">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <h1 class="text-3xl md:text-4xl font-bold text-primary mb-4">职业发展双维度测评系统</h1>
+                <p class="text-gray-600">发现你的职业锚，规划成长路径</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <!-- 动态职业锚测评卡片 -->
+                <div class="card">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-3xl">🎯</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-800 mb-2">动态职业锚测评</h2>
+                        <p class="text-gray-500 text-sm">基于埃德加·沙因《动态职业锚》核心框架</p>
+                    </div>
+                    <ul class="space-y-2 mb-6 text-sm text-gray-600">
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-primary rounded-full"></span> 32道题，约5分钟完成</li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-primary rounded-full"></span> 8种职业锚维度分析</li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-primary rounded-full"></span> 发现核心职业价值观</li>
+                    </ul>
+                    <button class="btn-primary w-full" onclick="startQuiz('career')">开始测评</button>
+                </div>
+
+                <!-- 成长意向测评卡片 -->
+                <div class="card">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-3xl">📈</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-800 mb-2">成长意向测评</h2>
+                        <p class="text-gray-500 text-sm">基于《动态职业锚》成长框架设计</p>
+                    </div>
+                    <ul class="space-y-2 mb-6 text-sm text-gray-600">
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-secondary rounded-full"></span> 32道题，约5分钟完成</li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-secondary rounded-full"></span> 8种成长方向分析</li>
+                        <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-secondary rounded-full"></span> 规划未来1-3年发展路径</li>
+                    </ul>
+                    <button class="btn-primary w-full" onclick="startQuiz('growth')">开始测评</button>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button class="btn-secondary" onclick="shareLink()">
+                    <span class="mr-2">🔗</span> 分享给朋友
+                </button>
+            </div>
+
+            <!-- 测评完成提示 -->
+            <div id="completedHints" class="mt-8 hidden">
+                <div class="card bg-green-50 border border-green-200">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-2xl">🎉</span>
+                        <div>
+                            <h3 class="font-bold text-green-800">测评完成！</h3>
+                            <p class="text-green-600 text-sm">查看你的测评报告并进行对比分析</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 flex-wrap">
+                        <button class="btn-secondary flex-1" onclick="showReport('career')">查看职业锚报告</button>
+                        <button class="btn-secondary flex-1" onclick="showReport('growth')">查看成长意向报告</button>
+                        <button class="btn-primary flex-1" onclick="showComparison()">双测评对比分析</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 答题界面 -->
+    <div id="quizPage" class="min-h-screen py-8 px-4 hidden">
+        <div class="max-w-2xl mx-auto">
+            <div class="card mb-4">
+                <div class="flex items-center justify-between mb-4">
+                    <button class="text-primary hover:underline" onclick="goHome()">← 返回主界面</button>
+                    <div id="quizTypeBadge" class="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full">职业锚测评</div>
+                </div>
+                
+                <div class="progress-bar mb-4">
+                    <div id="progressFill" class="progress-fill" style="width: 3.125%"></div>
+                </div>
+                <div class="text-right text-gray-500 text-sm mb-6" id="progressText">第 1 题 / 共 32 题</div>
+
+                <div class="text-center mb-8">
+                    <div id="questionNumber" class="text-primary font-semibold mb-4">第 1 题</div>
+                    <div id="questionText" class="text-xl text-gray-800 leading-relaxed">题目内容</div>
+                </div>
+
+                <div class="flex justify-center gap-4 flex-wrap mb-8" id="optionsContainer">
+                    <button class="option-btn">
+                        <div class="text-xl font-bold">0</div>
+                        <div class="text-xs opacity-75">从不符合</div>
+                    </button>
+                    <button class="option-btn">
+                        <div class="text-xl font-bold">1</div>
+                        <div class="text-xs opacity-75">很少符合</div>
+                    </button>
+                    <button class="option-btn">
+                        <div class="text-xl font-bold">2</div>
+                        <div class="text-xs opacity-75">经常符合</div>
+                    </button>
+                    <button class="option-btn">
+                        <div class="text-xl font-bold">3</div>
+                        <div class="text-xs opacity-75">总是符合</div>
+                    </button>
+                </div>
+
+                <div class="flex justify-between">
+                    <button id="prevBtn" class="btn-secondary" style="display: none;" onclick="prevQuestion()">上一题</button>
+                    <button id="nextBtn" class="btn-primary" onclick="nextQuestion()">下一题</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报告界面 -->
+    <div id="reportPage" class="min-h-screen py-8 px-4 hidden">
+        <div class="max-w-4xl mx-auto">
+            <div class="card mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <button class="text-primary hover:underline" onclick="goHome()">← 返回主界面</button>
+                    <button class="btn-secondary text-sm" onclick="shareReport()">分享报告</button>
+                </div>
+                <h1 id="reportTitle" class="text-2xl font-bold text-primary mb-2 text-center">测评报告</h1>
+                <p id="reportSubtitle" class="text-gray-500 text-center mb-8"></p>
+
+                <!-- 结果概览 -->
+                <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-4">📊 测评结果概览</h3>
+                    <div id="resultOverview" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    </div>
+                </div>
+
+                <!-- 雷达图 -->
+                <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-4">🎯 各维度得分分布</h3>
+                    <div class="max-w-md mx-auto">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 得分详情 -->
+                <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-4">📋 各维度得分详情</h3>
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4">维度名称</th>
+                                <th class="text-center py-3 px-4">原始分</th>
+                                <th class="text-center py-3 px-4">相对分</th>
+                                <th class="text-center py-3 px-4">等级</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scoreTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 维度分析 -->
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h3 class="font-semibold text-gray-800 mb-4">💡 维度分析与建议</h3>
+                    <div id="dimensionAnalysis">
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex gap-4 mt-8">
+                    <button class="btn-secondary flex-1" onclick="goHome()">返回主界面</button>
+                    <button id="otherQuizBtn" class="btn-primary flex-1" onclick="startOtherQuiz()">进行另一个测评</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 双测评对比分析界面 -->
+    <div id="comparisonPage" class="min-h-screen py-8 px-4 hidden">
+        <div class="max-w-4xl mx-auto">
+            <div class="card mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <button class="text-primary hover:underline" onclick="goHome()">← 返回主界面</button>
+                    <button class="btn-secondary text-sm" onclick="shareReport()">分享报告</button>
+                </div>
+                <h1 class="text-2xl font-bold text-primary mb-2 text-center">双测评对比分析报告</h1>
+                <p class="text-gray-500 text-center mb-8">职业锚 × 成长意向 综合分析</p>
+
+                <!-- 双雷达图对比 -->
+                <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-4">🎯 双维度雷达图对比</h3>
+                    <div class="max-w-md mx-auto">
+                        <canvas id="comparisonRadarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 对比分析 -->
+                <div class="grid md:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-green-50 border border-green-200 rounded-xl p-5">
+                        <div class="text-2xl mb-3">🎯</div>
+                        <h4 class="font-semibold text-green-800 mb-2">核心优势区</h4>
+                        <p class="text-sm text-green-600" id="strengthAreas">职业需求与成长方向一致的维度</p>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
+                        <div class="text-2xl mb-3">📈</div>
+                        <h4 class="font-semibold text-blue-800 mb-2">重点提升方向</h4>
+                        <p class="text-sm text-blue-600" id="improveAreas">成长意向高于职业锚的维度</p>
+                    </div>
+                    <div class="bg-orange-50 border border-orange-200 rounded-xl p-5">
+                        <div class="text-2xl mb-3">🛡️</div>
+                        <h4 class="font-semibold text-orange-800 mb-2">职业选择底线</h4>
+                        <p class="text-sm text-orange-600" id="bottomLineAreas">职业锚高于成长意向的维度</p>
+                    </div>
+                </div>
+
+                <!-- 详细对比表格 -->
+                <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-4">📋 详细对比表</h3>
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4">维度名称</th>
+                                <th class="text-center py-3 px-4">职业锚得分</th>
+                                <th class="text-center py-3 px-4">成长意向得分</th>
+                                <th class="text-center py-3 px-4">差距</th>
+                                <th class="text-center py-3 px-4">分析</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 综合建议 -->
+                <div class="bg-primary/5 border border-primary/20 rounded-xl p-6">
+                    <h3 class="font-semibold text-primary mb-3">💼 综合职业发展建议</h3>
+                    <p class="text-gray-700" id="comprehensiveAdvice">根据你的职业锚和成长意向分析，以下是针对性的发展建议...</p>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex gap-4 mt-8">
+                    <button class="btn-secondary flex-1" onclick="goHome()">返回主界面</button>
+                    <button class="btn-primary flex-1" onclick="restartAll()">重新测评</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 职业锚测评题目
+        const careerQuestions = [
+            { text: "当我能在工作中运用自己的专业知识和技能时，最能体会成功、获得成就感", dimension: "技术/职能型（TF）" },
+            { text: "我宁愿做本领域的顶尖专家，也不愿做脱离专业的管理者", dimension: "技术/职能型（TF）" },
+            { text: "别人认可我的专业能力，比认可我的管理能力更让我自豪", dimension: "技术/职能型（TF）" },
+            { text: "如果晋升意味着我要放弃自己擅长的专业领域，我会拒绝这次机会", dimension: "技术/职能型（TF）" },
+            { text: "我希望工作能让我自由安排时间和工作方式", dimension: "自主型（AU）" },
+            { text: "我讨厌被组织繁琐的规章制度和流程束缚手脚", dimension: "自主型（AU）" },
+            { text: "我宁愿收入少一点，也要选择能自主掌控节奏的工作", dimension: "自主型（AU）" },
+            { text: "当上级过多干预我的工作细节时，我会感到非常沮丧", dimension: "自主型（AU）" },
+            { text: "我热衷于解决看似不可能完成的难题", dimension: "挑战/风险型（C&R）" },
+            { text: "工作中没有竞争和挑战会让我感到无聊和懈怠", dimension: "挑战/风险型（C&R）" },
+            { text: "我喜欢在高压力、高风险的环境中证明自己的能力", dimension: "挑战/风险型（C&R）" },
+            { text: "当一项工作变得熟练简单后，我会渴望新的更有难度的任务", dimension: "挑战/风险型（C&R）" },
+            { text: "我总是在寻找能够激励我创业的灵感和机会", dimension: "创业型（EC）" },
+            { text: "我渴望创立属于自己的公司或产品，并以此证明自己的价值", dimension: "创业型（EC）" },
+            { text: "我愿意承担创业失败的风险，换取创造新事物的机会", dimension: "创业型（EC）" },
+            { text: "我更关注自己创造的成果，而非在现有组织中的职位高低", dimension: "创业型（EC）" },
+            { text: "相较于成为某个特定技术领域的专家，我更倾向于成为一名综合管理者", dimension: "综合管理型（GM）" },
+            { text: "我渴望能跨职能整合团队，对项目或部门的整体结果负责", dimension: "综合管理型（GM）" },
+            { text: "我希望在组织中获得足够高的职位，以影响组织的战略和方向", dimension: "综合管理型（GM）" },
+            { text: "我认为自己的成功应该体现在所管理团队的整体业绩上", dimension: "综合管理型（GM）" },
+            { text: "我希望我的工作能真正帮助他人、对社会产生积极影响", dimension: "服务/奉献型（SV）" },
+            { text: "即使收入更低，我也愿意选择有社会意义的工作", dimension: "服务/奉献型（SV）" },
+            { text: "当我的工作能解决他人的困难或社会问题时，我会感到极大的满足", dimension: "服务/奉献型（SV）" },
+            { text: "如果调岗会让我远离有价值的服务性工作，我会拒绝", dimension: "服务/奉献型（SV）" },
+            { text: "我优先选择能提供长期就业保障和完善福利的工作", dimension: "稳定/安全型（S&S）" },
+            { text: "我更愿意留在熟悉的城市和环境中工作，不愿频繁搬迁", dimension: "稳定/安全型（S&S）" },
+            { text: "我愿意以对组织的忠诚，换取稳定的职业发展和退休保障", dimension: "稳定/安全型（S&S）" },
+            { text: "工作的稳定性比短期的高收入或晋升机会更重要", dimension: "稳定/安全型（S&S）" },
+            { text: "我绝不会为了工作牺牲陪伴家人和个人休闲的时间", dimension: "生活-工作平衡型（LW）" },
+            { text: "我希望工作能有足够的灵活性，以兼顾家庭和个人事务", dimension: "生活-工作平衡型（LW）" },
+            { text: "我认为工作只是生活的一部分，不应占据全部精力", dimension: "生活-工作平衡型（LW）" },
+            { text: "如果晋升需要我大幅增加工作时长，我会放弃这次机会", dimension: "生活-工作平衡型（LW）" }
+        ];
+
+        // 成长意向测评题目
+        const growthQuestions = [
+            { text: "我需要持续提升自己的专业知识和技能水平", dimension: "技术/职能成长（TF）" },
+            { text: "我需要更好地理解事物的运作机制，学会独立解决专业难题", dimension: "技术/职能成长（TF）" },
+            { text: "我需要学习本领域的前沿技术和行业最佳实践", dimension: "技术/职能成长（TF）" },
+            { text: "我需要积累更多复杂项目的专业实操经验", dimension: "技术/职能成长（TF）" },
+            { text: "我需要提升独立规划和推进工作的能力", dimension: "自主型成长（AU）" },
+            { text: "我需要学会在组织规则内争取更多的工作自主权", dimension: "自主型成长（AU）" },
+            { text: "我需要提升自我管理和时间管理能力", dimension: "自主型成长（AU）" },
+            { text: "我需要学习如何平衡自主工作与团队协作的关系", dimension: "自主型成长（AU）" },
+            { text: "我需要提升应对突发状况和不确定性的能力", dimension: "挑战/风险成长（C&R）" },
+            { text: "我需要锻炼在高压力环境下保持冷静和高效的能力", dimension: "挑战/风险成长（C&R）" },
+            { text: "我需要学习如何制定风险应对策略，敢于承担合理风险", dimension: "挑战/风险成长（C&R）" },
+            { text: "我需要积累突破复杂难题的实战经验", dimension: "挑战/风险成长（C&R）" },
+            { text: "我需要学习如何识别和把握商业机会", dimension: "创业型成长（EC）" },
+            { text: "我需要提升产品设计和商业模式构建的能力", dimension: "创业型成长（EC）" },
+            { text: "我需要学习创业公司的运营和管理方法", dimension: "创业型成长（EC）" },
+            { text: "我需要积累融资、市场推广等创业必备经验", dimension: "创业型成长（EC）" },
+            { text: "我需要提升跨部门协调和资源整合的能力", dimension: "综合管理成长（GM）" },
+            { text: "我需要学习如何制定部门/项目的整体战略和目标", dimension: "综合管理成长（GM）" },
+            { text: "我需要锻炼带领团队完成复杂任务的领导能力", dimension: "综合管理成长（GM）" },
+            { text: "我需要掌握财务、运营、市场等综合管理知识", dimension: "综合管理成长（GM）" },
+            { text: "我需要提升将专业能力转化为社会价值的能力", dimension: "服务/奉献成长（SV）" },
+            { text: "我需要学习如何更好地理解和满足他人的需求", dimension: "服务/奉献成长（SV）" },
+            { text: "我需要积累在公益/社会服务领域的项目经验", dimension: "服务/奉献成长（SV）" },
+            { text: "我需要提升与不同利益相关方沟通协作的能力", dimension: "服务/奉献成长（SV）" },
+            { text: "我需要学习如何在动荡的职场中保障职业稳定性", dimension: "稳定/安全成长（S&S）" },
+            { text: "我需要提升可迁移技能，增强职场抗风险能力", dimension: "稳定/安全成长（S&S）" },
+            { text: "我需要了解行业发展趋势，提前规划职业安全边界", dimension: "稳定/安全成长（S&S）" },
+            { text: "我需要学习如何与组织建立长期稳定的合作关系", dimension: "稳定/安全成长（S&S）" },
+            { text: "我需要更主动地协调工作挑战和家庭责任", dimension: "生活-工作平衡成长（LW）" },
+            { text: "我需要学习如何设定工作边界，避免过度加班", dimension: "生活-工作平衡成长（LW）" },
+            { text: "我需要提升工作效率，在有限时间内完成更多任务", dimension: "生活-工作平衡成长（LW）" },
+            { text: "我需要学习如何在职业发展和个人生活之间找到平衡点", dimension: "生活-工作平衡成长（LW）" }
+        ];
+
+        // 维度配置
+        const dimensions = [
+            { key: 'TF', name: '技术/职能', fullName: '技术/职能型', description: '追求专业深度和技术卓越' },
+            { key: 'AU', name: '自主型', fullName: '自主型', description: '追求工作自由和独立' },
+            { key: 'CR', name: '挑战/风险', fullName: '挑战/风险型', description: '追求挑战和风险体验' },
+            { key: 'EC', name: '创业型', fullName: '创业型', description: '追求创造和创业机会' },
+            { key: 'GM', name: '综合管理', fullName: '综合管理型', description: '追求管理和领导职位' },
+            { key: 'SV', name: '服务/奉献', fullName: '服务/奉献型', description: '追求服务社会和帮助他人' },
+            { key: 'SS', name: '稳定/安全', fullName: '稳定/安全型', description: '追求稳定和安全保障' },
+            { key: 'LW', name: '生活-工作平衡', fullName: '生活-工作平衡型', description: '追求工作与生活平衡' }
+        ];
+
+        const dimensionKeys = ['TF', 'AU', 'CR', 'EC', 'GM', 'SV', 'SS', 'LW'];
+
+        // 全局变量
+        let currentQuiz = '';
+        let currentQuestion = 0;
+        let currentAnswers = [];
+        let careerResults = null;
+        let growthResults = null;
+
+        // 初始化数据
+        function initData() {
+            const savedCareer = localStorage.getItem('careerResults');
+            const savedGrowth = localStorage.getItem('growthResults');
+            if (savedCareer) careerResults = JSON.parse(savedCareer);
+            if (savedGrowth) growthResults = JSON.parse(savedGrowth);
+            
+            if (careerResults || growthResults) {
+                document.getElementById('completedHints').style.display = 'block';
+            }
+        }
+
+        // 开始测评
+        function startQuiz(type) {
+            currentQuiz = type;
+            currentQuestion = 0;
+            
+            const savedAnswers = localStorage.getItem(`${type}Answers`);
+            if (savedAnswers) {
+                currentAnswers = JSON.parse(savedAnswers);
+            } else {
+                currentAnswers = new Array(32).fill(null);
+            }
+            
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('quizPage').style.display = 'block';
+            
+            const badge = document.getElementById('quizTypeBadge');
+            badge.textContent = type === 'career' ? '职业锚测评' : '成长意向测评';
+            
+            showQuestion();
+        }
+
+        // 显示题目
+        function showQuestion() {
+            const questions = currentQuiz === 'career' ? careerQuestions : growthQuestions;
+            const q = questions[currentQuestion];
+            
+            document.getElementById('questionNumber').textContent = `第 ${currentQuestion + 1} 题`;
+            document.getElementById('questionText').textContent = q.text;
+            document.getElementById('progressText').textContent = `第 ${currentQuestion + 1} 题 / 共 32 题`;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / 32) * 100}%`;
+
+            const options = currentQuiz === 'career' 
+                ? ['0\n从不符合', '1\n很少符合', '2\n经常符合', '3\n总是符合']
+                : ['0\n不重要', '1\n稍显重要', '2\n相当重要', '3\n极为重要'];
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = options.map((opt, idx) => {
+                const [value, label] = opt.split('\n');
+                const isSelected = currentAnswers[currentQuestion] === idx;
+                return `
+                    <button class="option-btn ${isSelected ? 'selected' : ''}" onclick="selectOption(${idx})">
+                        <div class="text-xl font-bold">${value}</div>
+                        <div class="text-xs opacity-75">${label}</div>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('prevBtn').style.display = currentQuestion > 0 ? 'block' : 'none';
+            document.getElementById('nextBtn').textContent = currentQuestion === 31 ? '生成报告' : '下一题';
+        }
+
+        // 选择答案
+        function selectOption(value) {
+            currentAnswers[currentQuestion] = value;
+            localStorage.setItem(`${currentQuiz}Answers`, JSON.stringify(currentAnswers));
+            showQuestion();
+        }
+
+        // 上一题
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+            }
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (currentAnswers[currentQuestion] === null) {
+                alert('请先选择一个答案！');
+                return;
+            }
+
+            if (currentQuestion < 31) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                calculateResults();
+            }
+        }
+
+        // 计算结果
+        function calculateResults() {
+            const questions = currentQuiz === 'career' ? careerQuestions : growthQuestions;
+            const scores = {};
+            
+            // 初始化各维度得分
+            dimensionKeys.forEach(key => scores[key] = 0);
+            
+            // 统计得分
+            questions.forEach((q, idx) => {
+                const key = q.dimension.includes('TF') ? 'TF' :
+                           q.dimension.includes('AU') ? 'AU' :
+                           q.dimension.includes('C&R') ? 'CR' :
+                           q.dimension.includes('EC') ? 'EC' :
+                           q.dimension.includes('GM') ? 'GM' :
+                           q.dimension.includes('SV') ? 'SV' :
+                           q.dimension.includes('S&S') ? 'SS' : 'LW';
+                scores[key] += currentAnswers[idx];
+            });
+            
+            // 保存结果
+            const results = {
+                scores: scores,
+                answers: [...currentAnswers],
+                timestamp: Date.now()
+            };
+            
+            if (currentQuiz === 'career') {
+                careerResults = results;
+                localStorage.setItem('careerResults', JSON.stringify(results));
+            } else {
+                growthResults = results;
+                localStorage.setItem('growthResults', JSON.stringify(results));
+            }
+            
+            // 清除答题记录
+            localStorage.removeItem(`${currentQuiz}Answers`);
+            
+            // 显示报告
+            showReport(currentQuiz);
+        }
+
+        // 获取等级
+        function getLevel(score) {
+            if (score >= 10) return { level: '核心', color: 'text-green-600', bg: 'bg-green-100' };
+            if (score >= 7) return { level: '重要', color: 'text-blue-600', bg: 'bg-blue-100' };
+            if (score >= 4) return { level: '次要', color: 'text-yellow-600', bg: 'bg-yellow-100' };
+            return { level: '非核心', color: 'text-gray-500', bg: 'bg-gray-100' };
+        }
+
+        // 显示报告
+        function showReport(type) {
+            const results = type === 'career' ? careerResults : growthResults;
+            if (!results) {
+                alert('请先完成测评！');
+                return;
+            }
+
+            document.getElementById('quizPage').style.display = 'none';
+            document.getElementById('comparisonPage').style.display = 'none';
+            document.getElementById('reportPage').style.display = 'block';
+
+            const title = type === 'career' ? '动态职业锚测评报告' : '成长意向测评报告';
+            const subtitle = type === 'career' 
+                ? '基于埃德加·沙因《动态职业锚》核心框架分析' 
+                : '基于《动态职业锚》成长框架分析';
+            
+            document.getElementById('reportTitle').textContent = title;
+            document.getElementById('reportSubtitle').textContent = subtitle;
+
+            // 更新按钮
+            const btn = document.getElementById('otherQuizBtn');
+            btn.textContent = type === 'career' ? '进行成长意向测评' : '进行职业锚测评';
+
+            // 结果概览
+            const sortedDimensions = dimensionKeys.map(key => ({
+                key,
+                name: dimensions.find(d => d.key === key).name,
+                score: results.scores[key],
+                ...getLevel(results.scores[key])
+            })).sort((a, b) => b.score - a.score);
+
+            const top3 = sortedDimensions.slice(0, 3);
+            document.getElementById('resultOverview').innerHTML = top3.map(d => `
+                <div class="text-center p-3">
+                    <div class="text-2xl font-bold text-primary mb-1">${d.score}</div>
+                    <div class="text-sm text-gray-600">${d.name}</div>
+                    <div class="text-xs px-2 py-1 rounded-full ${d.bg} ${d.color} mt-1">${d.level}</div>
+                </div>
+            `).join('');
+
+            // 雷达图
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+            
+            const labels = dimensions.map(d => d.name);
+            const data = dimensionKeys.map(key => results.scores[key] / 12);
+            
+            window.myChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: type === 'career' ? '职业锚得分' : '成长意向得分',
+                        data: data,
+                        backgroundColor: 'rgba(22, 93, 255, 0.2)',
+                        borderColor: '#165DFF',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#165DFF',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#165DFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: { stepSize: 0.2 },
+                            pointLabels: { font: { size: 10 } }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 得分详情表格
+            document.getElementById('scoreTableBody').innerHTML = sortedDimensions.map(d => `
+                <tr class="border-b border-gray-100">
+                    <td class="py-3 px-4 font-medium">${d.name}</td>
+                    <td class="py-3 px-4 text-center">${d.score}/12</td>
+                    <td class="py-3 px-4 text-center">${(d.score / 12).toFixed(2)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="px-2 py-1 rounded-full ${d.bg} ${d.color} text-xs">${d.level}</span>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 维度分析
+            const analysis = sortedDimensions.slice(0, 2).map(d => {
+                const dim = dimensions.find(x => x.key === d.key);
+                const suggestions = getSuggestions(d.key, type);
+                return `
+                    <div class="mb-4 p-4 bg-white rounded-lg">
+                        <h4 class="font-semibold text-gray-800 mb-2">${dim.fullName}（得分：${d.score}分）</h4>
+                        <p class="text-sm text-gray-600 mb-2">${dim.description}</p>
+                        <p class="text-sm text-primary font-medium">建议：${suggestions}</p>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('dimensionAnalysis').innerHTML = analysis;
+
+            // 更新完成提示
+            initData();
+        }
+
+        // 获取建议
+        function getSuggestions(key, type) {
+            const suggestions = {
+                'TF': type === 'career' 
+                    ? '适合从事专业技术岗位，如工程师、医生、设计师等。建议持续深耕专业领域，成为行业专家。'
+                    : '建议参加专业培训、获取认证、参与复杂项目，提升技术深度和解决问题的能力。',
+                'AU': type === 'career'
+                    ? '适合自由职业、独立顾问、远程工作等。建议寻找能够提供工作自主权的岗位。'
+                    : '建议学习自我管理技巧，在现有工作中逐步争取更多自主权，探索弹性工作模式。',
+                'CR': type === 'career'
+                    ? '适合高挑战、高风险的工作，如创业、销售、项目攻坚等。建议寻找具有挑战性的机会。'
+                    : '建议主动承担复杂任务，学习风险评估和应对策略，提升抗压能力。',
+                'EC': type === 'career'
+                    ? '适合创业、产品开发、创新岗位。建议积累商业知识和资源，准备创业计划。'
+                    : '建议学习商业模式设计、市场营销、财务管理等知识，寻找创业机会。',
+                'GM': type === 'career'
+                    ? '适合管理岗位，如部门经理、项目经理、高管等。建议积累团队管理经验。'
+                    : '建议学习战略规划、团队领导、资源整合等技能，争取管理岗位机会。',
+                'SV': type === 'career'
+                    ? '适合公益、教育、医疗等服务性行业。建议寻找具有社会价值的工作机会。'
+                    : '建议参与志愿服务，学习沟通和同理心技巧，提升服务他人的能力。',
+                'SS': type === 'career'
+                    ? '适合公务员、国企、稳定型企业。建议优先考虑稳定性和福利保障。'
+                    : '建议提升可迁移技能，了解行业趋势，建立职业安全边界。',
+                'LW': type === 'career'
+                    ? '适合弹性工作制、远程工作、兼职等。建议寻找工作生活平衡的岗位。'
+                    : '建议学习时间管理，设定工作边界，提升效率，寻找灵活工作机会。'
+            };
+            return suggestions[key] || '根据自身情况制定发展计划。';
+        }
+
+        // 显示对比分析
+        function showComparison() {
+            if (!careerResults || !growthResults) {
+                alert('请先完成两个测评！');
+                return;
+            }
+
+            document.getElementById('reportPage').style.display = 'none';
+            document.getElementById('comparisonPage').style.display = 'block';
+
+            // 双雷达图
+            const ctx = document.getElementById('comparisonRadarChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+            
+            const labels = dimensions.map(d => d.name);
+            const careerData = dimensionKeys.map(key => careerResults.scores[key] / 12);
+            const growthData = dimensionKeys.map(key => growthResults.scores[key] / 12);
+            
+            window.myChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '职业锚',
+                            data: careerData,
+                            backgroundColor: 'rgba(22, 93, 255, 0.2)',
+                            borderColor: '#165DFF',
+                            borderWidth: 2
+                        },
+                        {
+                            label: '成长意向',
+                            data: growthData,
+                            backgroundColor: 'rgba(54, 191, 250, 0.2)',
+                            borderColor: '#36BFFA',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: { beginAtZero: true, max: 1, ticks: { stepSize: 0.2 }, pointLabels: { font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // 分析区域
+            const strengthAreas = [];
+            const improveAreas = [];
+            const bottomLineAreas = [];
+
+            dimensionKeys.forEach(key => {
+                const career = careerResults.scores[key];
+                const growth = growthResults.scores[key];
+                const dim = dimensions.find(d => d.key === key);
+                
+                if (Math.abs(career - growth) <= 2) {
+                    strengthAreas.push(dim.name);
+                } else if (growth > career) {
+                    improveAreas.push(dim.name);
+                } else {
+                    bottomLineAreas.push(dim.name);
+                }
+            });
+
+            document.getElementById('strengthAreas').textContent = strengthAreas.length ? strengthAreas.join('、') : '暂无';
+            document.getElementById('improveAreas').textContent = improveAreas.length ? improveAreas.join('、') : '暂无';
+            document.getElementById('bottomLineAreas').textContent = bottomLineAreas.length ? bottomLineAreas.join('、') : '暂无';
+
+            // 对比表格
+            const rows = dimensionKeys.map(key => {
+                const career = careerResults.scores[key];
+                const growth = growthResults.scores[key];
+                const diff = growth - career;
+                const dim = dimensions.find(d => d.key === key);
+                let analysis = '';
+                if (Math.abs(diff) <= 2) analysis = '需求与成长一致';
+                else if (diff > 0) analysis = '需要重点提升';
+                else analysis = '职业选择底线';
+                
+                return `
+                    <tr class="border-b border-gray-100">
+                        <td class="py-3 px-4">${dim.name}</td>
+                        <td class="py-3 px-4 text-center">${career}/12</td>
+                        <td class="py-3 px-4 text-center">${growth}/12</td>
+                        <td class="py-3 px-4 text-center">${diff > 0 ? '+' : ''}${diff}</td>
+                        <td class="py-3 px-4 text-center text-sm ${diff > 2 ? 'text-blue-600' : diff < -2 ? 'text-orange-600' : 'text-green-600'}">${analysis}</td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('comparisonTableBody').innerHTML = rows;
+
+            // 综合建议
+            let advice = '根据你的双维度测评结果，以下是综合分析建议：\n\n';
+            if (strengthAreas.length) advice += `1. 核心优势区（${strengthAreas.join('、')}）：这些维度是你的核心竞争力，建议持续深耕，成为你的职业标签。\n`;
+            if (improveAreas.length) advice += `2. 重点提升方向（${improveAreas.join('、')}）：这些维度的成长需求高于当前职业锚，建议制定学习计划，逐步提升。\n`;
+            if (bottomLineAreas.length) advice += `3. 职业选择底线（${bottomLineAreas.join('、')}）：这些维度是你职业价值观的核心，选择工作时应优先考虑是否满足这些需求。\n`;
+            advice += '\n建议你结合自身情况，制定短期和长期职业发展计划，平衡职业锚需求与成长意向。';
+            document.getElementById('comprehensiveAdvice').textContent = advice;
+        }
+
+        // 返回主界面
+        function goHome() {
+            document.getElementById('quizPage').style.display = 'none';
+            document.getElementById('reportPage').style.display = 'none';
+            document.getElementById('comparisonPage').style.display = 'none';
+            document.getElementById('homePage').style.display = 'block';
+        }
+
+        // 开始另一个测评
+        function startOtherQuiz() {
+            const other = currentQuiz === 'career' ? 'growth' : 'career';
+            startQuiz(other);
+        }
+
+        // 重新测评
+        function restartAll() {
+            localStorage.removeItem('careerResults');
+            localStorage.removeItem('growthResults');
+            careerResults = null;
+            growthResults = null;
+            goHome();
+            document.getElementById('completedHints').style.display = 'none';
+        }
+
+        // 分享链接
+        function shareLink() {
+            navigator.clipboard.writeText(window.location.href);
+            alert('链接已复制到剪贴板！');
+        }
+
+        // 分享报告
+        function shareReport() {
+            navigator.clipboard.writeText(window.location.href);
+            alert('报告链接已复制到剪贴板！');
+        }
+
+        // 初始化
+        initData();
+    </script>
+</body>
+</html>
